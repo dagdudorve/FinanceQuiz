@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Spica Group - Finance & Accounts Quiz</title>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<style>
+    :root {
+        --bg-dark: #0f172a;
+        --card-bg: #1e293b;
+        --accent-gold: #fbbf24;
+        --accent-blue: #38bdf8;
+        --text-main: #f8fafc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: #020617; color: var(--text-main); display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow: hidden; }
+
+    .app-container { 
+        width: 100%; max-width: 480px; height: 100vh; background: var(--bg-dark); 
+        display: flex; flex-direction: column; padding: 20px; position: relative;
+    }
+
+    #startScreen { 
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+        background: #020617; z-index: 99999; display: flex; flex-direction: column; 
+        justify-content: center; align-items: center; text-align: center;
+    }
+    
+    .academy-logo {
+        width: 100px; height: 100px; background: var(--accent-gold); border-radius: 20px;
+        display: flex; justify-content: center; align-items: center;
+        font-size: 2.5rem; font-weight: 900; color: #000; margin-bottom: 20px;
+        box-shadow: 0 0 30px rgba(251, 191, 36, 0.4);
+    }
+
+    .start-btn { 
+        padding: 18px 60px; font-size: 1.2rem; background: var(--accent-gold); 
+        border: none; border-radius: 12px; color: #000; font-weight: bold; cursor: pointer;
+    }
+
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    
+    .controls-right { display: flex; align-items: center; gap: 10px; }
+    
+    .mute-btn {
+        background: #334155; border: 1px solid var(--accent-blue); color: var(--accent-blue);
+        width: 45px; height: 45px; border-radius: 10px; cursor: pointer; font-size: 1.2rem;
+        display: flex; justify-content: center; align-items: center;
+    }
+
+    .timer-badge { 
+        width: 45px; height: 45px; border-radius: 10px; border: 2px solid var(--accent-blue); 
+        display: flex; justify-content: center; align-items: center; 
+        color: var(--accent-blue); font-weight: bold; font-size: 1.1rem;
+    }
+    
+    .progress-track { width: 100%; height: 6px; background: #334155; border-radius: 10px; margin-bottom: 20px; }
+    .progress-fill { height: 100%; width: 0%; background: var(--accent-gold); transition: 0.4s; }
+    
+    .question-box { background: var(--card-bg); padding: 20px; border-radius: 15px; border-left: 5px solid var(--accent-gold); min-height: 110px; display: flex; align-items: center; margin-bottom: 20px; }
+    
+    .options-grid { display: flex; flex-direction: column; gap: 10px; flex-grow: 1; overflow-y: auto; }
+    .option-btn { 
+        background: #334155; border: 1px solid #475569; color: white; 
+        padding: 16px; border-radius: 12px; text-align: left; cursor: pointer; width: 100%; font-size: 1rem;
+    }
+    .option-btn.correct { background: #065f46; border-color: #10b981; font-weight: bold; }
+    .option-btn.wrong { background: #7f1d1d; border-color: #ef4444; }
+
+    #explanationBox { background: rgba(251, 191, 36, 0.1); padding: 15px; border-radius: 10px; color: var(--accent-gold); display: none; margin-bottom: 15px; font-size: 0.9rem; text-align: center; }
+
+    .result-screen { position: absolute; inset: 0; background: #020617; z-index: 500; display: none; flex-direction: column; align-items: center; padding: 40px 20px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div id="startScreen">
+    <div class="academy-logo">SG</div>
+    <h1 style="color:white; margin-bottom:5px;">Spica Group</h1>
+    <p style="color:var(--accent-gold); margin-bottom:35px;">Finance & Accounts Assessment</p>
+    <button class="start-btn" onclick="beginQuiz()">START QUIZ</button>
+</div>
+
+<div class="app-container">
+    <div class="header">
+        <div style="font-weight:bold;">SCORE: <span id="scoreDisplay">0/0</span></div>
+        <div class="controls-right">
+            <button class="mute-btn" id="muteBtn" onclick="toggleMute()">🔊</button>
+            <div class="timer-badge" id="timer">10</div>
+        </div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressBar"></div></div>
+    <div class="question-box" id="questionText">Loading...</div>
+    <div id="explanationBox"></div>
+    <div class="options-grid" id="optionsContainer"></div>
+    <button id="nextBtn" style="width:100%; margin-top:15px; padding:18px; background:var(--accent-blue); border:none; border-radius:12px; font-weight:bold; display:none; cursor:pointer;" onclick="nextStep()">NEXT QUESTION</button>
+
+    <div class="result-screen" id="resultScreen">
+        <div class="academy-logo" style="margin-top:40px;">🏆</div>
+        <h2 style="font-size: 2rem;">Assessment Completed!</h2>
+        <div style="font-size: 4rem; font-weight: 900; color: var(--accent-gold); margin: 20px 0;" id="finalScoreDisplay">0/20</div>
+        <p style="color: var(--text-main); margin-bottom: 40px; line-height: 1.6;">
+            Excellent work!<br>Proudly part of <b>Spica Group</b>.
+        </p>
+        <button onclick="location.reload()" style="padding:18px 60px; background:var(--accent-gold); color:black; border:none; border-radius:50px; font-weight:bold; cursor:pointer;">Restart Quiz</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        { q: "What is the Golden Rule for Personal Accounts?", a: ["Debit what comes in, Credit what goes out", "Debit all expenses, Credit all incomes", "Debit the receiver, Credit the giver", "Debit the asset, Credit the liability"], c: 2, e: "The rule for Personal Accounts is: Debit the receiver, Credit the giver." },
+        { q: "Which financial statement shows the financial position of a company at a specific point in time?", a: ["Income Statement", "Cash Flow Statement", "Balance Sheet", "Trial Balance"], c: 2, e: "The Balance Sheet reports assets, liabilities, and equity at a specific date." },
+        { q: "What is the accounting equation?", a: ["Assets = Liabilities - Equity", "Assets = Liabilities + Equity", "Equity = Assets + Liabilities", "Liabilities = Assets + Equity"], c: 1, e: "The fundamental equation is Assets = Liabilities + Owners' Equity." },
+        { q: "Current Ratio is calculated as:", a: ["Current Assets / Current Liabilities", "Quick Assets / Current Liabilities", "Total Assets / Total Liabilities", "Gross Profit / Net Sales"], c: 0, e: "Current Ratio measures liquidity by dividing Current Assets by Current Liabilities." },
+        { q: "Intangible assets include:", a: ["Machinery", "Cash", "Goodwill", "Inventory"], c: 2, e: "Goodwill, Patents, and Trademarks are examples of Intangible Assets." },
+        { q: "The process of spreading the cost of an intangible asset over its useful life is called:", a: ["Depreciation", "Amortization", "Depletion", "Allocation"], c: 1, e: "Amortization is used for intangible assets, while Depreciation is used for tangible assets." },
+        { q: "Which of these is a Direct Expense?", a: ["Office Rent", "Wages/Carriage Inward", "Selling Commission", "Audit Fees"], c: 1, e: "Wages and factory expenses directly related to production are Direct Expenses." },
+        { q: "Prepaid Rent is classified as a:", a: ["Liability", "Expense", "Current Asset", "Fixed Asset"], c: 2, e: "Rent paid in advance is a Current Asset as the benefit will be received in the future." },
+        { q: "What is 'Window Dressing' in accounting?", a: ["Cleaning office windows", "Manipulation of accounts to show a better position", "Accurate recording of transactions", "Preparing tax returns"], c: 1, e: "Window dressing is the deceptive practice of making financial statements look better than they are." },
+        { q: "GST stands for:", a: ["General Sales Tax", "Goods and Services Tax", "Government Service Tax", "Gross Sales Tariff"], c: 1, e: "GST is a comprehensive indirect tax on manufacture, sale, and consumption of goods and services." },
+        { q: "A Credit Note is issued when:", a: ["Goods are purchased", "Goods are returned by a customer", "Cash is received", "Goods are sold on credit"], c: 1, e: "A Credit Note is sent to a customer when they return goods (Sales Return)." },
+        { q: "Net Profit is calculated in which account?", a: ["Trading Account", "Balance Sheet", "Profit & Loss Account", "Cash Book"], c: 2, e: "The Profit & Loss Account determines the Net Profit or Net Loss for the period." },
+        { q: "Bank Reconciliation Statement (BRS) is prepared to:", a: ["Check Cash Book and Pass Book differences", "Calculate Bank Balance", "Identify Total Sales", "Find Net Profit"], c: 0, e: "BRS explains the causes of difference between the Cash Book and Bank Pass Book balances." },
+        { q: "Double Entry System means:", a: ["Entry in two sets of books", "Entry for two dates", "Two aspects (Debit & Credit) for every transaction", "Entering a transaction twice"], c: 2, e: "Every transaction affects at least two accounts with equal debits and credits." },
+        { q: "Filing of GSTR-1 is related to:", a: ["Inward Supplies", "Outward Supplies (Sales)", "Monthly Summary", "Annual Return"], c: 1, e: "GSTR-1 is a monthly or quarterly return that summarizes all outward supplies (sales)." },
+        { q: "Working Capital is defined as:", a: ["Total Assets", "Current Assets - Current Liabilities", "Fixed Assets - Depreciation", "Cash + Bank"], c: 1, e: "Working Capital = Current Assets minus Current Liabilities." },
+        { q: "Which of the following is an example of a Liability?", a: ["Accounts Receivable", "Prepaid Expenses", "Accounts Payable", "Inventory"], c: 2, e: "Accounts Payable (Creditors) represents money the company owes to others." },
+        { q: "The 'Book of Original Entry' is:", a: ["Ledger", "Journal", "Trial Balance", "Balance Sheet"], c: 1, e: "The Journal is where transactions are first recorded in chronological order." },
+        { q: "Depreciation is a:", a: ["Cash Expense", "Non-cash Expense", "Income", "Current Asset"], c: 1, e: "Depreciation is a non-cash expense that reduces the value of a tangible asset over time." },
+        { q: "TDS stands for:", a: ["Total Daily Sales", "Tax Deducted at Source", "Tax Deposit Scheme", "Transfer Debit System"], c: 1, e: "TDS is a mechanism where tax is collected at the very source of income." }
+    ];
+
+    let currentIdx = 0, score = 0, attended = 0, timer, timeLeft = 10, isMuted = false;
+
+    function beginQuiz() {
+        document.getElementById('startScreen').style.display = 'none';
+        loadQuestion();
+    }
+
+    function toggleMute() {
+        isMuted = !isMuted;
+        document.getElementById('muteBtn').innerText = isMuted ? "🔇" : "🔊";
+        if (isMuted) window.speechSynthesis.cancel();
+    }
+
+    function loadQuestion() {
+        const q = quizData[currentIdx];
+        document.getElementById('questionText').innerText = `${currentIdx + 1}. ${q.q}`;
+        document.getElementById('progressBar').style.width = `${((currentIdx + 1) / quizData.length) * 100}%`;
+        document.getElementById('nextBtn').style.display = 'none';
+        document.getElementById('explanationBox').style.display = 'none';
+        
+        const container = document.getElementById('optionsContainer');
+        container.innerHTML = ''; 
+        q.a.forEach((opt, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => handleAnswer(i, btn);
+            container.appendChild(btn);
+        });
+        startTimer();
+        if (!isMuted) speak(q.q);
+    }
+
+    function handleAnswer(idx, btn) {
+        clearInterval(timer);
+        attended++;
+        const btns = document.querySelectorAll('.option-btn');
+        btns.forEach(b => b.disabled = true);
+        const q = quizData[currentIdx];
+        document.getElementById('explanationBox').innerText = "💡 " + q.e;
+        document.getElementById('explanationBox').style.display = 'block';
+
+        if (idx === q.c) {
+            score++; btn.classList.add('correct');
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.8 } });
+        } else {
+            if(btn) btn.classList.add('wrong');
+            btns[q.c].classList.add('correct');
+        }
+        document.getElementById('scoreDisplay').innerText = `${score}/${attended}`;
+        document.getElementById('nextBtn').style.display = 'block';
+    }
+
+    function startTimer() {
+        clearInterval(timer); timeLeft = 10;
+        document.getElementById('timer').innerText = timeLeft;
+        timer = setInterval(() => {
+            timeLeft--; document.getElementById('timer').innerText = timeLeft;
+            if (timeLeft <= 0) { clearInterval(timer); handleAnswer(-1, null); }
+        }, 1000);
+    }
+
+    function nextStep() {
+        if (currentIdx < quizData.length - 1) { currentIdx++; loadQuestion(); }
+        else { document.getElementById('resultScreen').style.display = 'flex'; document.getElementById('finalScoreDisplay').innerText = `${score}/${quizData.length}`; }
+    }
+
+    function speak(t) { 
+        if ('speechSynthesis' in window && !isMuted) { 
+            window.speechSynthesis.cancel(); 
+            let u = new SpeechSynthesisUtterance(t); 
+            
+            u.lang = 'en-IN'; 
+            u.volume = 1.0; 
+            u.rate = 0.9; 
+
+            let availableVoices = window.speechSynthesis.getVoices();
+            let indianVoice = availableVoices.find(voice => 
+                voice.lang === 'en-IN' || 
+                voice.lang === 'hi-IN' || 
+                voice.name.includes('India') || 
+                voice.name.includes('Ravi') || 
+                voice.name.includes('Heera')   
+            );
+
+            if (indianVoice) {
+                u.voice = indianVoice;
+            }
+
+            window.speechSynthesis.speak(u); 
+        } 
+    }
+
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.onvoiceschanged = function() {
+            window.speechSynthesis.getVoices();
+        };
+    }
+</script>
+</body>
+</html>
